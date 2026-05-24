@@ -1,0 +1,62 @@
+name: detection-ci
+
+on:
+  pull_request:
+    paths:
+      - "rules/**"
+      - "scripts/**"
+      - ".github/workflows/detection-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "rules/**"
+      - "scripts/**"
+      - ".github/workflows/detection-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: [self-hosted, linux, detection-engineering]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install sigma-cli pyyaml requests pytest
+
+      - name: Validate Sigma rules
+        run: python scripts/validate_sigma.py
+
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, detection-engineering]
+    environment: homelab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install sigma-cli pyyaml requests pytest
+
+      - name: Deploy Sigma rules to Elastic
+        env:
+          KIBANA_URL: ${{ secrets.KIBANA_URL }}
+          KIBANA_API_KEY: ${{ secrets.KIBANA_API_KEY }}
+          SIGMA_BACKEND: lucene
+          SIGMA_PIPELINE: ecs_windows
+        run: python scripts/deploy_to_elastic.py --rules rules
