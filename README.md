@@ -1,4 +1,4 @@
-# Detection-as-Code Pipeline with Elastic Stack, LimaCharlie, and Tines
+# SOC-Home-Lab-SIEM-Monitoring-and-Triage
 
 This project is a production-style homelab build for detection engineering, validation, and response automation.
 
